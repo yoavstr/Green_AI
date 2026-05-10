@@ -1,0 +1,19 @@
+[project]
+name = "green-ai"
+version = "0.1.0"
+description = "Green AI Research Paper"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "ipykernel>=7.2.0",
+    "kagglehub>=1.0.1",
+    "pandas>=3.0.2",
+    "scikit-learn>=1.8.0",
+    "tensorflow>=2.21.0",
+    "torch>=2.11.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.12",
+]
