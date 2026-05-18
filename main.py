@@ -5,6 +5,7 @@ import pandas as pd
 import tensorflow as tf
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.metrics import precision_score, recall_score, f1_score, confusion_matrix, roc_auc_score
 import time
 import json
 from itertools import product
@@ -87,19 +88,14 @@ def prepare_dataset(
     return X, y
 
 
-def build_mlp(input_dim: int, n_layers: int, n_classes: int) -> tf.keras.Model:
-    "Build an MLP with *n_layers* hidden layers (128 units each)."
+def build_mlp(input_dim: int, n_layers: int) -> tf.keras.Model:
+    "Build a binary MLP with *n_layers* hidden layers (128 units each)."
     model = tf.keras.Sequential()
     model.add(tf.keras.layers.Input(shape=(input_dim,)))
     for _ in range(n_layers):
         model.add(tf.keras.layers.Dense(128, activation="relu"))
-    if n_classes == 2:
-        model.add(tf.keras.layers.Dense(1, activation="sigmoid"))
-        loss = "binary_crossentropy"
-    else:
-        model.add(tf.keras.layers.Dense(n_classes, activation="softmax"))
-        loss = "sparse_categorical_crossentropy"
-    model.compile(optimizer="adam", loss=loss, metrics=["accuracy"])
+    model.add(tf.keras.layers.Dense(1, activation="sigmoid"))
+    model.compile(optimizer="adam", loss="binary_crossentropy", metrics=["accuracy"])
     return model
 
 
@@ -146,7 +142,6 @@ def run_experiments() -> None:
 
     for ds_name, (arch_name, n_layers), volume, strategy, seed in configs:
         X_all, y_all = prepared[ds_name]
-        n_classes = len(np.unique(y_all))
 
         print(
             f"- {ds_name} | {arch_name} | vol={volume.value:.0%} | {strategy.value} | seed={seed}"
@@ -161,7 +156,7 @@ def run_experiments() -> None:
             X_train, y_train, volume.value, strategy, seed
         )
 
-        model = build_mlp(X_train_p.shape[1], n_layers, n_classes)
+        model = build_mlp(X_train_p.shape[1], n_layers)
         t0 = time.time()
         history = model.fit(
             X_train_p,
@@ -175,6 +170,18 @@ def run_experiments() -> None:
 
         test_loss, test_acc = model.evaluate(X_test, y_test, verbose=0)
 
+        # Compute additional classification metrics
+        y_pred_proba = model.predict(X_test, verbose=0).squeeze()
+        # threshold at 0.5 converts it to 0 or 1
+        y_pred = (y_pred_proba >= 0.5).astype(int)
+        y_test_int = y_test.astype(int)
+
+        precision = precision_score(y_test_int, y_pred, zero_division=0)
+        recall = recall_score(y_test_int, y_pred, zero_division=0)
+        f1 = f1_score(y_test_int, y_pred, zero_division=0)
+        roc_auc = roc_auc_score(y_test_int, y_pred_proba)
+        conf_matrix = confusion_matrix(y_test_int, y_pred).tolist()
+
         results.append(
             {
                 "dataset": ds_name,
@@ -187,6 +194,11 @@ def run_experiments() -> None:
                 "test_samples": len(X_test),
                 "test_loss": float(test_loss),
                 "test_accuracy": float(test_acc),
+                "precision": float(precision),
+                "recall": float(recall),
+                "f1_score": float(f1),
+                "roc_auc": float(roc_auc),
+                "confusion_matrix": conf_matrix,
                 "train_time_s": round(train_time, 3),
                 "final_train_loss": float(history.history["loss"][-1]),
                 "final_val_loss": float(history.history["val_loss"][-1]),
