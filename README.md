@@ -48,3 +48,7 @@ All experiment parameters live in `training_strategies.py`:
 | **Seeds** | 42, 123, 456 | For reproducibility across runs |
 
 This gives 3 datasets × 3 architectures × 5 volumes × 2 strategies × 3 seeds = 270 runs.
+
+
+All [exact environmental impacts](https://docs.codecarbon.io/latest/reference/output/) are measured by [CodeCarbon](https://github.com/mlco2/codecarbon) during training.
+

@@ -5,10 +5,17 @@ import pandas as pd
 import tensorflow as tf
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from sklearn.metrics import precision_score, recall_score, f1_score, confusion_matrix, roc_auc_score
+from sklearn.metrics import (
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix,
+    roc_auc_score,
+)
 import time
 import json
 from itertools import product
+from codecarbon import OfflineEmissionsTracker
 from training_strategies import PruningStrategy, DataVolume, ARCHITECTURES, SEEDS
 
 
@@ -157,6 +164,12 @@ def run_experiments() -> None:
         )
 
         model = build_mlp(X_train_p.shape[1], n_layers)
+        tracker = OfflineEmissionsTracker(
+            log_level="error",
+            save_to_file=False,
+            country_iso_code="DEU",
+        )
+        tracker.start()
         t0 = time.time()
         history = model.fit(
             X_train_p,
@@ -167,6 +180,8 @@ def run_experiments() -> None:
             verbose=0,
         )
         train_time = time.time() - t0
+        tracker.stop()
+        emissions_data = tracker.final_emissions_data
 
         test_loss, test_acc = model.evaluate(X_test, y_test, verbose=0)
 
@@ -184,24 +199,29 @@ def run_experiments() -> None:
 
         results.append(
             {
-                "dataset": ds_name,
-                "architecture": arch_name,
-                "n_layers": n_layers,
-                "volume": volume.value,
-                "strategy": strategy.value,
-                "seed": seed,
-                "train_samples": len(X_train_p),
-                "test_samples": len(X_test),
-                "test_loss": float(test_loss),
-                "test_accuracy": float(test_acc),
-                "precision": float(precision),
-                "recall": float(recall),
-                "f1_score": float(f1),
-                "roc_auc": float(roc_auc),
-                "confusion_matrix": conf_matrix,
-                "train_time_s": round(train_time, 3),
-                "final_train_loss": float(history.history["loss"][-1]),
-                "final_val_loss": float(history.history["val_loss"][-1]),
+                "training_strategies": {
+                    "dataset": ds_name,
+                    "architecture": arch_name,
+                    "n_layers": n_layers,
+                    "strategy": strategy.value,
+                    "seed": seed,
+                    "volume": volume.value,
+                    "train_samples": len(X_train_p),
+                    "test_samples": len(X_test),
+                },
+                "prediction_metrics": {
+                    "test_loss": float(test_loss),
+                    "test_accuracy": float(test_acc),
+                    "precision": float(precision),
+                    "recall": float(recall),
+                    "f1_score": float(f1),
+                    "roc_auc": float(roc_auc),
+                    "confusion_matrix": conf_matrix,
+                    "train_time_s": round(train_time, 3),
+                    "final_train_loss": float(history.history["loss"][-1]),
+                    "final_val_loss": float(history.history["val_loss"][-1]),
+                },
+                "energy_consumption": {**emissions_data.values},
             }
         )
         print(
