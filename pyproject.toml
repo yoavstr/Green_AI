@@ -5,6 +5,7 @@ description = "Green AI Research Paper"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "codecarbon>=3.2.7",
     "ipykernel>=7.2.0",
     "kagglehub>=1.0.1",
     "pandas>=3.0.2",
