@@ -16,7 +16,13 @@ import time
 import json
 from itertools import product
 from codecarbon import OfflineEmissionsTracker
-from training_strategies import PruningStrategy, DataVolume, ARCHITECTURES, SEEDS
+from training_strategies import (
+    PruningStrategy,
+    DataVolume,
+    ARCHITECTURES,
+    SEEDS,
+    TestTrainSplits,
+)
 
 
 # GPU check
@@ -157,7 +163,7 @@ def run_experiments() -> None:
         tf.keras.utils.set_random_seed(seed)
 
         X_train, X_test, y_train, y_test = train_test_split(
-            X_all, y_all, test_size=0.2, random_state=seed
+            X_all, y_all, test_size=TestTrainSplits.TEST, random_state=seed
         )
         X_train_p, y_train_p = prune_dataset(
             X_train, y_train, volume.value, strategy, seed

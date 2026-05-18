@@ -14,6 +14,11 @@ class DataVolume(Enum):
     TWENTY = 0.2
 
 
+class TestTrainSplits(Enum):
+    TRAIN: float = 0.8
+    TEST: float = 0.2
+
+
 ARCHITECTURES = {
     "mlp_3": 3,
     "mlp_5": 5,
